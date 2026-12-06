@@ -1,14 +1,12 @@
 name: battery_model
 channels:
-    - defaults
     - conda-forge
 dependencies:
-    - python=3
-    - numpy
-    - pandas
+    - python>=3.10
+    - numpy>=1.24
+    - pandas>=2.0
+    - pyomo>=6.7
+    - highspy>=1.7
+    - altair>=5.0
     - jupyterlab
-    - nb_conda_kernels
-    - altair
-    - pyomo
-    - glpk
-    - vega
+    - pytest
