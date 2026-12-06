@@ -32,3 +32,9 @@ def test_other_zone():
 def test_unknown_zone_raises():
     with pytest.raises(ValueError):
         read_all_lbmp(DATA, zone="NOPE")
+
+
+def test_nyiso_step_is_one_hour():
+    from src.battery_model import infer_step_hours
+
+    assert infer_step_hours(read_all_nyc(DATA)) == 1.0

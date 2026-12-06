@@ -26,6 +26,10 @@ results = optimize_year(df, params=params)          # or daily_limit="calendar"
 print(summarize(results))
 ```
 
+### Efficiencies and time steps
+- **Separate efficiencies.** `BatteryParams(charge_efficiency=0.95, discharge_efficiency=0.90)` sets grid-to-storage and storage-to-grid efficiency separately (round trip 85.5 %). Give both or neither: with neither, each is the square root of `round_trip_efficiency` (default 0.85). If all three are given, the round trip must equal the product.
+- **Any step length.** Prices can be at any step that divides a day evenly, e.g. 15-minute day-ahead prices. The step is inferred from the median spacing of `time_stamp_utc` or `time_stamp`, or set with `optimize(..., step_hours=0.25)`. Power limits become `kW × step` per step, the rolling discharge window is 24 h of steps, and `optimize_in_horizons` counts `horizon_hours` in hours. `Ein`/`Eout` are kWh per step; `Pin`/`Pout` are the average kW in the step.
+
 ## Changes from the upstream model (gschivley/battery_model)
 Fixes:
 - Running a part of the year (`first_model_hour > 0`) crashed with `IndexError`, and output prices were looked up by position; both fixed.
@@ -35,7 +39,7 @@ Fixes:
 - On the autumn daylight-saving day the two 01:00 hours could swap places; the file order is now kept and a `time_stamp_utc` column added.
 - Charging and discharging in the same hour is blocked with a binary variable whenever a price is negative (otherwise the model could waste energy to earn negative prices).
 
-Other changes: all battery inputs and the zone are parameters (`BatteryParams`, `zone=`), an optional wear cost per kWh discharged, HiGHS as the default solver, the solver status is checked, current Pyomo and pandas 2 APIs, and the notebooks plot the most profitable week instead of a hard-coded week 52.
+Other changes: all battery inputs and the zone are parameters (`BatteryParams`, `zone=`), separate charge and discharge efficiencies, any time step that divides a day (with `Pin`/`Pout` power output in kW), an optional wear cost per kWh discharged, HiGHS as the default solver, the solver status is checked, current Pyomo and pandas 2 APIs, and the notebooks plot the most profitable week instead of a hard-coded week 52.
 
 2017 N.Y.C. results with the assignment inputs:
 
@@ -44,9 +48,13 @@ Other changes: all battery inputs and the zone are parameters (`BatteryParams`, 
 | Upstream model | $1,471 | 68.8 MWh | 344 |
 | Fixed model | $1,457 | 68.8 MWh | 344 |
 | Calendar-day discharge limit | $1,478 | 69.3 MWh | 347 |
-| Day-by-day horizons, state carried over | $1,284 | 71.4 MWh | 357 |
+| Day-by-day horizons, state carried over | $1,284 | 71.3 MWh | 356 |
 | Wear cost $0.02/kWh | $348 | 26.1 MWh | 130 |
 | Wear cost $0.05/kWh | $80 | 3.7 MWh | 18 |
+| Charge 95 % / discharge 90 % (round trip 85.5 %) | $1,441 | 67.8 MWh | 339 |
+| Charge 90 % / discharge 95 % (round trip 85.5 %) | $1,502 | 70.3 MWh | 351 |
+
+With the same round trip, the higher discharge efficiency earns more: capacity counts stored energy, so a full battery delivers 190 kWh to the grid instead of 180. The same year at 15-minute steps (each hourly price repeated four times) gives the same profit as the hourly model, in about 25 s instead of 3 s.
 
 ## Project specifications
 The goal here is to analyze the revenue generation from a battery storage system that is performing energy arbitrage by participating in the NYISO day ahead energy market. What are the market dynamics? I'm not trying to build a system that will actually optimize battery storage behavior going into the future, just building a quick tool to see how things have worked in the past.
